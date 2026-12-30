@@ -1,6 +1,6 @@
 Test release for a few boards. Needs a BBS on Windows and Python 3.8 or newer.
 
-**New in 1.1.0:** SS Crosswords now runs on boards other than Mystic. It reads a DOOR32.SYS drop file, and also DOOR.SYS or DORINFOx.DEF on boards that pass the caller through standard input and output.
+**New in 1.1.0:** SS Crosswords now runs on boards other than Mystic. It reads a DOOR32.SYS drop file, and also DOOR.SYS or DORINFOx.DEF on boards that pass the caller through standard input and output. When the time left in the drop file runs out, the puzzle is saved and the caller goes back to the BBS.
 
 Tested on Mystic 1.12 A49 and Synchronet 3.21e. Other boards that write DOOR32.SYS with the caller's socket handle should work but have not been tried, so please report back.
 

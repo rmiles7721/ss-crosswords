@@ -8,6 +8,10 @@
 #   DORINFOx.DEF  pass the caller through standard input/output (the default
 #                 here), or its socket handle must be given after the file.
 #
+# The time left in the file is kept to: when it runs out the caller is told,
+# the puzzle is saved and the caller goes back to the BBS.  A file with no time
+# in it (blank, not a number, or below 0) sets no limit.
+#
 # This reads the file and hands over to run.py.  run.py and ssdoor.py are the
 # same files Mystic boards use and know nothing about drop files.
 # Errors go to pydoors.log in this folder.
@@ -49,8 +53,9 @@ def find(path):
 
 
 def read(path):
-    """Returns (user number or None, name, connection).  The connection is
-    a socket handle, 'stdio', or None when the file cannot say."""
+    """Returns (user number or None, name, connection, minutes left or None).
+    The connection is a socket handle, 'stdio', or None when the file cannot
+    say."""
     kind = os.path.basename(path).lower()
     with open(path, 'rb') as f:
         # latin-1 keeps the bytes as they are, which is what ssdoor sends
@@ -68,15 +73,15 @@ def read(path):
             raise DropError('%s says serial port; only telnet sockets and stdio work' % path)
         else:
             raise DropError('%s: line 1 is not 0, 1 or 2' % path)
-        num, name = _int(line(5)), line(7) or line(6)
+        num, name, mins = _int(line(5)), line(7) or line(6), _int(line(9))
     elif kind == 'door.sys':
         if len(L) < 26:
             raise DropError('%s has only %d lines' % (path, len(L)))
-        conn, num, name = None, _int(line(26)), line(36) or line(10)
+        conn, num, name, mins = None, _int(line(26)), line(36) or line(10), _int(line(19))
     elif re.match(r'dorinfo.\.def$', kind):
         if len(L) < 8:
             raise DropError('%s has only %d lines' % (path, len(L)))
-        conn, num, name = None, None, line(7) + ' ' + line(8)
+        conn, num, name, mins = None, None, line(7) + ' ' + line(8), _int(line(12))
     else:
         raise DropError('not a drop file this door knows: %s' % path)
     name = _clean(name)
@@ -84,7 +89,9 @@ def read(path):
         num = None
     if num is None and not name:
         raise DropError('%s does not say who the caller is' % path)
-    return num, name or 'Caller', conn
+    if mins is not None and mins < 0:
+        mins = None
+    return num, name or 'Caller', conn, mins
 
 
 def save_id(num, name):
@@ -123,6 +130,38 @@ class Waiting:
         self.sock.close()
 
 
+# -------------------------------------------------------------- time left --
+def limit_time(ssdoor, run, minutes):
+    """End the door when the caller's minutes are up.  Everything in the door
+    that waits for a key goes through ssdoor._fill, so the clock is watched
+    there.  Once the caller has been told, the door sees the same thing as a
+    caller who hung up, and saves and ends by itself."""
+    # boards round down, so 0 is a caller in the last minute
+    deadline = time.monotonic() + max(1, minutes) * 60
+    fill, linger = ssdoor._fill, run.linger
+    up = [False]
+
+    def fill_timed(timeout):
+        if not up[0] and not ssdoor._closed and time.monotonic() >= deadline:
+            up[0] = True
+            ssdoor.write('|16|07|CL|CR|14  Your time on the BBS is up.|CR|CR'
+                         '|07  Your puzzle is saved, so you can finish it next time.|CR|CR')
+            time.sleep(3)
+            ssdoor._inbuf = b''
+            ssdoor._closed = True
+            return
+        fill(timeout)
+
+    def linger_timed(*args):
+        if up[0]:
+            ssdoor._closed = False        # the caller is still there after all
+        up[0] = True                      # the door is over: no message now
+        linger(*args)
+
+    ssdoor._fill = fill_timed
+    run.linger = linger_timed
+
+
 def log(msg):
     try:
         with open(os.path.join(HERE, 'pydoors.log'), 'a') as f:
@@ -138,7 +177,7 @@ def main():
         print('usage: python xwdoor.py <drop file> [stdio | socket handle]')
         return 1
     try:
-        num, name, conn = read(find(sys.argv[1]))
+        num, name, conn, minutes = read(find(sys.argv[1]))
         given = sys.argv[2].strip().lower() if len(sys.argv) > 2 else ''
         if given and given != 'stdio' and not (_int(given) or 0) > 0:
             raise DropError('"%s" is not stdio or a socket handle' % given)
@@ -161,6 +200,8 @@ def main():
             ssdoor._sock = Waiting(ssdoor._sock)
 
     ssdoor.init = init_waiting
+    if minutes is not None:
+        limit_time(ssdoor, run, minutes)
     # "exact": the name is as the caller spells it (Mystic's %U has _ for spaces)
     sys.argv = [os.path.join(HERE, 'run.py'), SCRIPT, conn, 'default', save_id(num, name), name, 'exact']
     return run.main()

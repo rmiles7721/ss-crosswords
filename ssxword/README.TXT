@@ -76,7 +76,12 @@ SETUP ON OTHER BOARDS (DOOR32.SYS)
   - The name in the drop file is shown on the scoreboards, and is sent to
     the InterBBS hub if you join.  DORINFOx.DEF often holds real names;
     set your BBS to write handles there, or use DOOR32.SYS.
-  - The door does not watch the time left in the drop file.
+  - The door keeps to the caller's time left (DOOR32.SYS line 9, DOOR.SYS
+    line 19, DORINFOx.DEF line 12, in minutes).  When it runs out the caller
+    is told, the puzzle is saved and they go back to the BBS.  0 counts as
+    one minute.  No number there, or one below 0, means no limit.
+    WWIV writes seconds in DOOR32.SYS, so its limit comes out too long.
+    Mystic's own command line passes no time, so nothing is limited there.
   - A local log-in at the BBS computer itself cannot play.
   - The caller comes straight back to the menu?  Look in pydoors.log in
     PYDOORS; it says what was wrong with the drop file.

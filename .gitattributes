@@ -1,0 +1,4 @@
+* text=auto
+*.TXT text eol=crlf
+*.DIZ text eol=crlf
+*.ini text eol=crlf

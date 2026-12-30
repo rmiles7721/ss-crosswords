@@ -1,0 +1,23 @@
+# Pushing a tag such as v1.0.0 packs the door and publishes it as a test release.
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
+      REPO: ${{ github.repository }}
+    steps:
+      - run: |
+          gh auth setup-git
+          git clone --depth 1 --branch "$TAG" "https://github.com/$REPO.git" src
+          cd src
+          python3 -m py_compile pydoors/*.py ssxword/*.py
+          ZIP="../ss-crosswords-${TAG#v}.zip"
+          git archive --format=zip -o "$ZIP" "$TAG" pydoors ssxword FILE_ID.DIZ
+          gh release create "$TAG" "$ZIP" --repo "$REPO" --prerelease --title "SS Crosswords ${TAG#v} (test release)" --notes-file .github/release-notes.md

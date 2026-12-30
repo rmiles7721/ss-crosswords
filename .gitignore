@@ -1,0 +1,9 @@
+# Made on each board; never upload these.
+ibbs.json
+key-*.json
+puzzles/
+saves/
+ibbs_cache/
+*.log
+*.tmp
+__pycache__/

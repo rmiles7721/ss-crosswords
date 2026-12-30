@@ -1,9 +1,11 @@
-Test release for a few boards. Needs Mystic BBS for Windows and Python 3.8 or newer.
+Test release for a few boards. Needs a BBS on Windows and Python 3.8 or newer.
 
-**Changed in 1.0.1:** Shift-Tab now goes back to the previous word; in 1.0.0 it ended the game with an error. Function keys and other keys the door does not use no longer do that either. Your settings, saves and scores are not affected. To update from 1.0.0, replace `ssdoor.py` and `ssxword.py` in your `pydoors` folder.
+**New in 1.1.0:** SS Crosswords now runs on boards other than Mystic. It reads a DOOR32.SYS drop file, and also DOOR.SYS or DORINFOx.DEF on boards that pass the caller through standard input and output.
+
+Tested on Mystic 1.12 A49 and Synchronet 3.21e. Other boards that write DOOR32.SYS with the caller's socket handle should work but have not been tried, so please report back.
+
+**Already running it on Mystic?** Keep your menu command; nothing about it changed, and your settings, saves and scores are not affected. You only need this version if you want DOOR32.SYS. To update, copy `ssxword.py` and `xwdoor.py` into your `pydoors` folder.
 
 1. Download the `ss-crosswords` zip below and unzip it into your doors folder.
 2. Follow `ssxword/README.TXT`. Choose a puzzle source in `ssxword.ini` first; none is switched on.
 3. To share scores, join the InterBBS hub with the one command in that file. Your scores show after the hub's sysop approves your board.
-
-This replaces the first 1.0.1 download. Only the directions changed; the door is the same.

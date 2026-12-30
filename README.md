@@ -1,12 +1,22 @@
 # SS Crosswords
 
-A daily crossword door for Mystic BBS on Windows, from Shadowscope BBS. Full-screen ANSI, a growing puzzle archive, saved progress, a scoreboard, and an optional InterBBS scoreboard shared with other boards.
+A daily crossword door for BBSes on Windows, from Shadowscope BBS. It runs on Mystic, and on other boards that write a DOOR32.SYS drop file. Full-screen ANSI, a growing puzzle archive, saved progress, a scoreboard, and an optional InterBBS scoreboard shared with other boards.
 
 This is a test release for a few boards.
 
 ## Get it
 
-Download the zip from [Releases](../../releases) and follow [ssxword/README.TXT](ssxword/README.TXT). You need Mystic for Windows and Python 3.8 or newer; there are no other packages to install.
+Download the zip from [Releases](../../releases) and follow [ssxword/README.TXT](ssxword/README.TXT). You need a BBS on Windows and Python 3.8 or newer; there are no other packages to install.
+
+## Which boards
+
+| Board | How it starts | Tested |
+|---|---|---|
+| Mystic 1.12 A49 | its own command line, or DOOR32.SYS | yes |
+| Synchronet 3.21e | DOOR32.SYS by socket, or DOOR32.SYS, DOOR.SYS and DORINFOx.DEF by standard I/O | yes |
+| Others that write DOOR32.SYS with a socket handle | DOOR32.SYS | not yet; please report back |
+
+DOOR.SYS and DORINFOx.DEF do not say how to reach the caller, so they only work where the BBS passes the caller through standard input and output. FOSSIL, serial ports and DOS are not supported.
 
 ## Choose a puzzle source first
 
@@ -26,7 +36,7 @@ It saves your board's own private key as `ibbs.json`. Never post that file. Then
 
 ## What is here
 
-- `pydoors/`: the door (`ssxword.py`), its launcher (`run.py`) and the caller connection code (`ssdoor.py`)
+- `pydoors/`: the door (`ssxword.py`), its launcher (`run.py`), the drop file launcher for boards other than Mystic (`xwdoor.py`) and the caller connection code (`ssdoor.py`)
 - `ssxword/`: settings, puzzle download and score code
 
 All of it uses only Python's standard library.

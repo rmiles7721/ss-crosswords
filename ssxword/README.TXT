@@ -1,4 +1,4 @@
-SS Crosswords 1.0.1 - a daily crossword door for Mystic BBS (Windows)
+SS Crosswords 1.1.0 - a daily crossword door for BBSes on Windows
 Shadowscope BBS (bbs.shadowscope.com), December 2026
 ====================================================================
 
@@ -8,26 +8,78 @@ archive.  Progress saves as the caller types.  Scores can be shared with
 other boards on an InterBBS scoreboard.
 
 NEEDS
-  Mystic BBS for Windows, Python 3.8 or newer (python.org, tick "Add
-  python.exe to PATH"), and callers with an 80-column ANSI terminal.
-  Nothing else to install.  Only tested on Mystic for Windows.
+  A BBS on Windows, Python 3.8 or newer (python.org, tick "Add python.exe
+  to PATH"), and callers with an 80-column ANSI terminal.  Nothing else
+  to install.
+
+TESTED ON
+  Mystic 1.12 A49      Mystic's own command line, and DOOR32.SYS
+  Synchronet 3.21e     DOOR32.SYS by socket (use this one), and
+                       DOOR32.SYS, DOOR.SYS and DORINFOx.DEF by standard I/O
+  Any other board that writes DOOR32.SYS with the caller's socket handle in
+  it should work, but nobody has tried it yet.  Please say how it goes,
+  in a message on bbs.shadowscope.com.
+  Not tested: SSH callers, and any BBS on Linux.
 
 INSTALL
   1. Unzip so the two folders sit side by side, for example
-        C:\BBS\DOORS\PYDOORS     run.py, ssdoor.py, ssxword.py
+        C:\BBS\DOORS\PYDOORS     run.py, ssdoor.py, ssxword.py, xwdoor.py
         C:\BBS\DOORS\SSXWORD     xwlib.py, fetch.py, ssxword.ini
-     Mystic needs write access to both.
-  2. Pick your puzzle source in ssxword.ini (next section).
+     The BBS needs write access to both.
+  2. Pick your puzzle source in ssxword.ini (see PUZZLE SOURCES).
   3. Get the first puzzles (today and the last 7 days):
         python C:\BBS\DOORS\SSXWORD\fetch.py
      It prints what it downloaded and keeps a log in fetch.log.
   4. Run that same command every night from an event or your maint batch.
-  5. Add a menu command in Mystic:
+  5. Add the door to your BBS: the next section for Mystic, the one after
+     it for every other board.
+
+SETUP ON MYSTIC
+     Add a menu command:
         Command  D3  (Exec DOOR32 program)
         Data     python C:\BBS\DOORS\PYDOORS\run.py ssxword %0 default %# %U
      %0 is the caller's connection, %# the permanent user number (names
      the save file) and %U the handle.  Use D3, not DS: on
      Shadowscope, Mystic crashed when this door ended under DS.
+     Updating from 1.0?  Keep the command you have; nothing changed.
+
+SETUP ON OTHER BOARDS (DOOR32.SYS)
+  Have your BBS write a DOOR32.SYS drop file and run
+        python C:\BBS\DOORS\PYDOORS\xwdoor.py <path to DOOR32.SYS>
+  Give the full path, or just the folder DOOR32.SYS is in.  Each node needs
+  its own drop file, so use your BBS's code for the node's path.  Run python
+  directly and not from a batch file.
+
+  Synchronet: in SCFG, External Programs, Online Programs, add a program:
+        Command Line               python C:\BBS\DOORS\PYDOORS\xwdoor.py %f
+        Multiple Concurrent Users  Yes
+        I/O Method                 Socket
+        Native Executable          Yes
+        BBS Drop File Type         DOOR32.SYS
+        Place Drop File In         Node Directory
+     Keep the command line under 100 characters; Synchronet 3.21 cuts off
+     a longer one and the door then does not start.
+
+  OLDER DROP FILES.  DOOR.SYS and DORINFOx.DEF say who the caller is but not
+  how to reach them.  They work only if your BBS can pass the caller through
+  standard input and output ("Standard" I/O in Synchronet, with Native
+  Executable = Yes and no echo).  Give the full path:
+        python C:\BBS\DOORS\PYDOORS\xwdoor.py <path to DOOR.SYS>
+  If your BBS has a code for the socket handle, put it after the path
+  and standard I/O is not needed.
+  They do not work through a FOSSIL driver, a serial port or DOS.
+
+  GOOD TO KNOW
+  - Saves are named by the user number in DOOR32.SYS (line 5) or DOOR.SYS
+    (line 26).  DORINFOx.DEF has no number, so saves go by name.  Pick one
+    kind of drop file and stay with it, or callers may lose their place.
+  - The name in the drop file is shown on the scoreboards, and is sent to
+    the InterBBS hub if you join.  DORINFOx.DEF often holds real names;
+    set your BBS to write handles there, or use DOOR32.SYS.
+  - The door does not watch the time left in the drop file.
+  - A local log-in at the BBS computer itself cannot play.
+  - The caller comes straight back to the menu?  Look in pydoors.log in
+    PYDOORS; it says what was wrong with the drop file.
 
 PUZZLE SOURCES - PLEASE READ
   No puzzles come with this door, and no source is switched on.  Fill in

@@ -2,6 +2,8 @@
 #
 # Runs through the pydoors launcher (Python 3, standard library only):
 #   D3  python c:\bbs\doors\pydoors\run.py ssxword %0 default %# %U
+# or, on boards that are not Mystic, through a drop file:
+#   python c:\bbs\doors\pydoors\xwdoor.py <path to DOOR32.SYS>
 # Puzzles, settings and saves live in the ssxword folder beside pydoors (see
 # xwlib.py); fetch.py downloads the new puzzle every night.
 from mystic_bbs import *
@@ -13,9 +15,11 @@ sys.path.insert(0, XWDIR)
 import xwlib
 
 USER = param_str(1) or 'local'
-HANDLE = (param_str(2) or 'Caller').replace('_', ' ')
+HANDLE = param_str(2) or 'Caller'
+if param_str(3) != 'exact':          # Mystic's %U has _ for spaces; xwdoor.py passes the real name
+    HANDLE = HANDLE.replace('_', ' ')
 NAME = 'SS Crosswords'
-VERSION = '1.0.1'
+VERSION = '1.1.0'
 
 # ---------------------------------------------------------------- drawing --
 def C(fg, bg=0):

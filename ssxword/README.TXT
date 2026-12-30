@@ -1,4 +1,4 @@
-SS Crosswords 1.0 - a daily crossword door for Mystic BBS (Windows)
+SS Crosswords 1.0.1 - a daily crossword door for Mystic BBS (Windows)
 Shadowscope BBS (bbs.shadowscope.com), December 2026
 ====================================================================
 
@@ -75,6 +75,7 @@ FILES IT MAKES (in SSXWORD)
 
 KEYS IN THE DOOR
   arrows move, Space turns Across/Down, Tab/Enter/PgDn next word,
-  PgUp previous word, Home/End word start/end, Backspace/Del erase,
+  Shift-Tab/PgUp previous word, Home/End word start/end,
+  Backspace/Del erase,
   ! check (wrong squares red), # reveal a letter, ? help,
   / or Esc save and leave

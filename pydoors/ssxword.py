@@ -15,7 +15,7 @@ import xwlib
 USER = param_str(1) or 'local'
 HANDLE = (param_str(2) or 'Caller').replace('_', ' ')
 NAME = 'SS Crosswords'
-VERSION = '1.0'
+VERSION = '1.0.1'
 
 # ---------------------------------------------------------------- drawing --
 def C(fg, bg=0):
@@ -264,7 +264,7 @@ class Game:
         at(x, y + 2, C(15) + p['title'][:w])
         at(x, y + 3, C(8) + 'by ' + C(11) + p['author'][:w - 3])
         k1 = (C(8) + 'Arrows ' + C(7) + 'move  ' + C(8) + 'Space ' + C(7) + 'turn  ' + C(8) + 'Tab/PgDn ' + C(7) + 'next word  ' +
-              C(8) + 'PgUp ' + C(7) + 'back a word  ' + C(8) + 'Bksp ' + C(7) + 'erase')
+              C(8) + 'Shift-Tab/PgUp ' + C(7) + 'back  ' + C(8) + 'Bksp ' + C(7) + 'erase')
         k2 = (C(15) + '!' + C(7) + ' check   ' + C(15) + '#' + C(7) + ' reveal a letter   ' + C(15) + '?' + C(7) + ' help   ' +
               C(15) + '/' + C(7) + ' or ' + C(15) + 'Esc' + C(7) + ' save & leave')
         at(2, 24, k1)
@@ -392,7 +392,7 @@ class Game:
             ch, ext = getkey()
             changed = set()
             if ext:
-                o = ord(ch)
+                o = ord(ch) if ch else 0       # '' = a key ssdoor doesn't know
                 if o == 72:
                     if self.dir == 'A' and self.pos in self.cellword['D']:
                         self.dir = 'D'
@@ -415,7 +415,7 @@ class Game:
                         self.move(1, 0)
                 elif o == 81:
                     self.goto_word(1)
-                elif o == 73:
+                elif o in (73, 15):            # PgUp, Shift-Tab
                     self.goto_word(-1)
                 elif o == 71:
                     wd = self.word_of()
@@ -500,7 +500,7 @@ class Game:
             (C(14) + 'Arrow keys', 'move (turning first if needed)'),
             (C(14) + 'Space', 'switch between Across and Down'),
             (C(14) + 'Tab / Enter / PgDn', 'jump to the next unfinished word'),
-            (C(14) + 'PgUp', 'go back a word'),
+            (C(14) + 'Shift-Tab / PgUp', 'go back a word'),
             (C(14) + 'Home / End', 'start / end of the word'),
             (C(14) + 'Backspace / Del', 'erase'),
             (C(15) + '!', 'check: wrong squares turn red'),
@@ -852,7 +852,7 @@ def main():
         ch, ext = getkey()
         pick = None
         if ext:
-            o = ord(ch)
+            o = ord(ch) if ch else 0       # '' = a key ssdoor doesn't know
             if o == 72:
                 cur = (cur - 1) % len(items)
             elif o == 80:

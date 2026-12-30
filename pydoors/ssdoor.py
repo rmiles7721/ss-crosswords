@@ -339,7 +339,8 @@ def purge():
 _ESCSEQ = {b'A': 72, b'B': 80, b'C': 77, b'D': 75, b'H': 71, b'F': 79, b'K': 79,
            b'V': 73, b'U': 81,             # SyncTERM-style PgUp / PgDn (ESC[V / ESC[U)
            b'1~': 71, b'7~': 71, b'4~': 79, b'8~': 79, b'5~': 73, b'6~': 81,
-           b'2~': 82, b'3~': 83}
+           b'2~': 82, b'3~': 83,
+           b'Z': 15}                        # Shift-Tab (ESC[Z), Mystic's code 15
 
 
 def getkey():

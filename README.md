@@ -14,13 +14,15 @@ No puzzles are included and no source is switched on. Each sysop picks one in `s
 
 ## InterBBS scores
 
+Already joined with Gray Haven? Copy its `ibbs.json` into the `ssxword` folder instead of joining again, then set `enabled = yes` as below. One key serves every game.
+
 Joining is one command, run in the `ssxword` folder:
 
 ```
 python fetch.py --ibbs-join "Your BBS Name" "Your Handle"
 ```
 
-It saves your board's own private key as `ibbs.json`. Never post that file. Then set `enabled = yes` under `[interbbs]` in `ssxword.ini`. Your scores show once the hub's sysop approves your board.
+It saves your board's own private key as `ibbs.json`. Never post that file. Then set `enabled = yes` under `[interbbs]` in `ssxword.ini`. Your scores show once the hub's sysop approves your board, so tell Captain Obvious you joined by leaving a message on bbs.shadowscope.com.
 
 ## What is here
 

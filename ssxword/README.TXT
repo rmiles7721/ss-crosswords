@@ -47,13 +47,18 @@ PUZZLE SOURCES - PLEASE READ
   the sysop, to make sure the source you pick allows the way you use it.
 
 INTERBBS SCORES (nothing is sent until you join)
+  ALREADY JOINED WITH GRAY HAVEN?  Don't join again; one key serves every
+  game.  Copy ibbs.json from its folder into SSXWORD, skip step 1, and do
+  steps 2 to 4.  If your board is already approved, skip step 3 too.
+
   1. In the SSXWORD folder, run this once with your own names:
         python fetch.py --ibbs-join "Your BBS Name" "Your Handle"
      The hub gives your board its own number and private key, saved as
      ibbs.json.  Keep that file private and don't copy it to another board.
   2. In ssxword.ini under [interbbs], set   enabled = yes
-  3. Tell the hub's sysop (Captain Obvious, Shadowscope BBS) that you
-     joined.  Your scores are kept but hidden until your board is approved.
+  3. Tell the hub's sysop, Captain Obvious, that you joined: leave a message
+     on bbs.shadowscope.com.
+     Your scores are kept but hidden until your board is approved.
   4. Send now to test:   python fetch.py --ibbs-send
      fetch.log should say how many score rows were sent.
   Sent for each player: handle, puzzle, percent done, time, solved or not,
@@ -63,8 +68,6 @@ INTERBBS SCORES (nothing is sent until you join)
   together, so agree on a source with the other boards.
   "that board name is already enrolled": use another name, or ask the hub's
   sysop.  To stop sharing, set   enabled = no
-  Already joined for Gray Haven?  Copy ibbs.json from its folder here
-  instead of joining again.  One key serves every game.
 
 FILES IT MAKES (in SSXWORD)
   puzzles\      the archive: one YYYY-MM-DD.json per day

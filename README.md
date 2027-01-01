@@ -2,8 +2,6 @@
 
 A daily crossword door for BBSes on Windows, from Shadowscope BBS. It runs on Mystic, and on other boards that write a DOOR32.SYS drop file. Full-screen ANSI, a growing puzzle archive, saved progress, a scoreboard, and an optional InterBBS scoreboard shared with other boards.
 
-This is a test release for a few boards.
-
 ## Get it
 
 Download the zip from [Releases](../../releases) and follow [ssxword/README.TXT](ssxword/README.TXT). You need a BBS on Windows and Python 3.8 or newer; there are no other packages to install.
@@ -40,3 +38,7 @@ It saves your board's own private key as `ibbs.json`. Never post that file. Then
 - `ssxword/`: settings, puzzle download and score code
 
 All of it uses only Python's standard library.
+
+## License
+
+SS Crosswords is open source under the [MIT License](LICENSE). The license covers the door, not the puzzles it downloads.

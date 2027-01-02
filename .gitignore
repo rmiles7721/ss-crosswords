@@ -3,6 +3,7 @@ ibbs.json
 key-*.json
 puzzles/
 saves/
+colors/
 ibbs_cache/
 *.log
 *.tmp

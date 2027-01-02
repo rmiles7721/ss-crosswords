@@ -1,5 +1,5 @@
-SS Crosswords 1.1.0 - a daily crossword door for BBSes on Windows
-Shadowscope BBS (bbs.shadowscope.com), December 2026
+SS Crosswords 1.2.0 - a daily crossword door for BBSes on Windows
+Shadowscope BBS (bbs.shadowscope.com), January 2027
 ====================================================================
 
 A full-screen, colourful crossword door.  A new puzzle is fetched every
@@ -86,6 +86,18 @@ SETUP ON OTHER BOARDS (DOOR32.SYS)
   - The caller comes straight back to the menu?  Look in pydoors.log in
     PYDOORS; it says what was wrong with the drop file.
 
+COLORS
+  The first time a caller plays, the door shows samples and asks which
+  colors their terminal can show:
+        A  16 colors     every ANSI terminal; the screens are as before
+        B  256 colors    the crossword as paper, with clue numbers in the
+        C  True color    empty squares of puzzles up to 15 squares wide
+  The answer is kept, and Colors on the menu changes it.  There is nothing
+  for the sysop to set.  B and C use the codes ESC[38;5;n and
+  ESC[38;2;r;g;b, which the BBS must pass on unchanged.
+  Updating?  Only SSXWORD.PY in PYDOORS changed.  Settings, saves and
+  scores stay as they are, and you can go back to the old file any time.
+
 PUZZLE SOURCES - PLEASE READ
   No puzzles come with this door, and no source is switched on.  Fill in
   both lines under [sources] in ssxword.ini.  The first source that has a
@@ -129,6 +141,7 @@ INTERBBS SCORES (nothing is sent until you join)
 FILES IT MAKES (in SSXWORD)
   puzzles\      the archive: one YYYY-MM-DD.json per day
   saves\        one file per caller, and names.json with their handles
+  colors\       one small file per caller: the colors they picked
   ibbs_cache\   last InterBBS boards seen
   fetch.log     what the nightly run did
   pydoors.log (in PYDOORS) is only made if the door hits an error.

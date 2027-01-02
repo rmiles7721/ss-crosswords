@@ -1,6 +1,6 @@
 # SS Crosswords
 
-A daily crossword door for BBSes on Windows, from Shadowscope BBS. It runs on Mystic, and on other boards that write a DOOR32.SYS drop file. Full-screen ANSI, a growing puzzle archive, saved progress, a scoreboard, and an optional InterBBS scoreboard shared with other boards.
+A daily crossword door for BBSes on Windows, from Shadowscope BBS. It runs on Mystic, and on other boards that write a DOOR32.SYS drop file. Full-screen ANSI in 16 colors, 256 colors or true color (each caller picks), a growing puzzle archive, saved progress, a scoreboard, and an optional InterBBS scoreboard shared with other boards.
 
 ## Get it
 

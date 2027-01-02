@@ -7,7 +7,7 @@
 # Puzzles, settings and saves live in the ssxword folder beside pydoors (see
 # xwlib.py); fetch.py downloads the new puzzle every night.
 from mystic_bbs import *
-import os, sys, time, datetime, textwrap, threading
+import math, os, re, sys, time, datetime, textwrap, threading
 import ssdoor
 
 XWDIR = os.path.join(ssdoor.script_dir, '..', 'ssxword')      # the ssxword folder beside pydoors
@@ -19,11 +19,69 @@ HANDLE = param_str(2) or 'Caller'
 if param_str(3) != 'exact':          # Mystic's %U has _ for spaces; xwdoor.py passes the real name
     HANDLE = HANDLE.replace('_', ' ')
 NAME = 'SS Crosswords'
-VERSION = '1.1.0'
+VERSION = '1.2.0'
 
 # ---------------------------------------------------------------- drawing --
+# Colours.  Every caller picks a set once (Colors on the menu changes it):
+#   A  16 colours: the colour codes every ANSI terminal knows
+#   B  256 colours (ESC[38;5;n)     C  true colour (ESC[38;2;r;g;b)
+# In B and C the same 16 colour numbers are drawn in the shades below, and the
+# crossword is drawn as paper (see PAPER).  Each shade is its true colour and
+# the number nearest to it in the 256 colour table.
+MODE = 'A'
+MODES = {'A': '16 colors', 'B': '256 colors', 'C': 'True color'}
+
+SHADES = [((0, 0, 0), 16), ((48, 92, 190), 25), ((38, 150, 92), 29), ((46, 156, 178), 37),
+          ((196, 64, 64), 167), ((92, 58, 168), 61), ((204, 136, 58), 173), ((196, 200, 212), 251),
+          ((122, 128, 148), 103), ((104, 158, 255), 75), ((92, 222, 140), 78), ((112, 220, 236), 80),
+          ((255, 116, 110), 209), ((214, 146, 255), 177), ((255, 212, 92), 221), ((255, 255, 255), 231)]
+
+
+def sgr(fg, bg):
+    """The escape code for two shades, in the caller's colours (B or C)."""
+    if MODE == 'C':
+        return '\x1b[0;38;2;%d;%d;%d;48;2;%d;%d;%dm' % (fg[0] + bg[0])
+    return '\x1b[0;38;5;%d;48;5;%dm' % (fg[1], bg[1])
+
+
 def C(fg, bg=0):
+    if MODE != 'A':
+        return sgr(SHADES[fg], SHADES[bg])
     return '|%02d|%02d' % (fg, 16 + bg)
+
+
+# The crossword in B and C: two tones of paper in a checkerboard, so that
+# every square can be seen without lines, and solid black squares.
+PAPER = (((252, 248, 236), 231), ((228, 222, 204), 254))
+WORD = (((178, 216, 250), 153), ((150, 196, 240), 117))         # the word being typed
+RINGED = (((222, 202, 244), 183), ((206, 182, 234), 182))       # circled in the paper
+RINGWORD = (((176, 180, 248), 147), ((156, 160, 238), 141))     # circled, in the word being typed
+BAD = (((255, 190, 180), 224), ((246, 172, 162), 217))          # wrong after a check
+HERE = ((255, 200, 50), 220)                                    # the cursor
+BLACK = ((34, 36, 52), 235)
+FRAME = ((120, 132, 176), 103)
+INK, NUMBER = ((18, 20, 36), 233), ((128, 118, 100), 243)
+RED_INK, GREEN_INK = ((186, 16, 24), 124), ((0, 116, 56), 22)
+
+
+def color_file():
+    return os.path.join(XWDIR, 'colors', re.sub(r'[^0-9A-Za-z_]', '_', str(USER)) + '.txt')
+
+
+def load_mode():
+    """The caller's colours, or None when they have not picked yet."""
+    try:
+        with open(color_file()) as f:
+            m = f.read(1)
+        return m if m in MODES else None
+    except OSError:
+        return None
+
+
+def save_mode(m):
+    os.makedirs(os.path.dirname(color_file()), exist_ok=True)
+    with open(color_file(), 'w') as f:
+        f.write(m)
 
 
 def at(x, y, s):
@@ -83,7 +141,11 @@ def title_tiles(x0, y0, animate=True):
             cells.append((x0 + k * 4, ay, ch, TILE_BG[(k + 3) % 6]))
     order = sorted(cells, key=lambda c: (abs(c[1] - ay) + abs(c[0] - cx) // 4))
     for n, (x, y, ch, bg) in enumerate(order):
-        at(x, y, C(15, bg) + ' ' + ch + ' ' + C(8, 0) + '\u258c')
+        if MODE == 'A':
+            at(x, y, C(15, bg) + ' ' + ch + ' ' + C(8, 0) + '\u258c')
+        else:
+            paper = HERE if (x, y) == (cx, ay) else (WORD if x == cx else PAPER)[((x - x0) // 4 + y - y0) % 2]
+            at(x, y, sgr(INK, paper) + ' ' + ch + '  ')
         if animate and n % 3 == 2:
             delay(25)
     # small "SS" badge on the first tile row
@@ -154,11 +216,10 @@ def main_menu_screen(saves, today, cur, animate):
     else:
         at(4, y, C(12) + 'No puzzles have been downloaded yet.')
     # menu panel
-    box(52, 3, 78, 16, fg=13, title='Menu', tfg=15)
-    items = ["Today's Puzzle", 'Puzzle Archive', 'Scoreboard', 'About SS Crosswords', 'Quit']
+    box(52, 3, 78, 17, fg=13, title='Menu', tfg=15)
+    items = ["Today's Puzzle", 'Puzzle Archive', 'Scoreboard', 'About SS Crosswords', 'Colors: ' + MODES[MODE], 'Quit']
     lightbar(54, 4, items, cur, 23, '')
-    at(54, 14, C(8) + 'Arrows ' + C(7) + 'pick  ' + C(8) + 'Enter ' + C(7) + 'go')
-    at(54, 15, C(15) + '?' + C(7) + ' about  ' + C(15) + '/' + C(7) + ' or ' + C(15) + 'Esc' + C(7) + ' quit')
+    at(54, 16, C(8) + 'Enter ' + C(7) + 'go ' + C(15) + '?' + C(7) + ' about ' + C(15) + '/' + C(7) + ' quit')
     at(3, 24, C(1) + '\u2524 ' + C(8) + 'Hi, ' + C(7) + HANDLE + C(1) + ' \u251c')
     gotoxy(80, 25)
     return items
@@ -196,7 +257,10 @@ class Game:
         if self.pos not in self.cellword['A']:
             self.dir = 'D'
         # layout
-        self.cw = 2
+        # B and C have room for the clue numbers when the puzzle is a daily one
+        self.paper = MODE != 'A'
+        self.cw = 3 if self.paper and self.w <= 15 else 2
+        self.nums = {wd['i']: wd['n'] for d in 'AD' for wd in self.words[d]}
         gw = self.w * self.cw + 2
         gh = self.h + 2
         self.gx = 2
@@ -221,8 +285,11 @@ class Game:
     def cell(self, i, hi_cells=()):
         r, c = divmod(i, self.w)
         x, y = self.gx + 1 + c * self.cw, self.gy + 1 + r
-        if self.sol[i] == '.':
+        if self.sol[i] == '.' and not self.paper:
             at(x, y, C(BLOCK_FG, 0) + BLOCK_CH * 2)
+            return
+        if self.paper:
+            at(x, y, self.paper_cell(i, hi_cells))
             return
         ch = self.fill[i]
         if i == self.pos:
@@ -244,9 +311,46 @@ class Game:
             fg = 14 if i in self.circles else fg
         at(x, y, C(fg, bg) + ch + C(bar, bg) + '\u2502')
 
+    def paper_cell(self, i, hi_cells):
+        """One square in 256 or true colour: its letter, or its clue number
+        while it is empty (when there is room)."""
+        if self.sol[i] == '.':
+            return sgr(BLACK, BLACK) + ' ' * self.cw
+        tone = (i // self.w + i % self.w) % 2
+        ring = i in self.circles
+        if i == self.pos:
+            bg = HERE
+        elif i in self.wrong:
+            bg = BAD[tone]
+        elif i in hi_cells:
+            bg = (RINGWORD if ring else WORD)[tone]
+        else:
+            bg = (RINGED if ring else PAPER)[tone]
+        ink = RED_INK if i in self.wrong else GREEN_INK if i in self.revealed else INK
+        ch = self.fill[i]
+        if self.cw == 2:
+            return sgr(ink, bg) + ' ' + ch
+        if ch == ' ' and i in self.nums and self.nums[i] < 100:
+            return sgr(NUMBER, bg) + '%-3d' % self.nums[i]
+        return sgr(ink, bg) + ' ' + ch + ' '
+
+    def to_cell(self):
+        """The terminal's own cursor goes on the letter."""
+        x = self.gx + 1 + (self.pos % self.w) * self.cw
+        gotoxy(x + (1 if self.paper else 0), self.gy + 1 + self.pos // self.w)
+
     def draw_grid(self):
         x1, y1 = self.gx, self.gy
         x2, y2 = self.gx + self.w * self.cw + 1, self.gy + self.h + 1
+        if self.paper:
+            hi = set(self.cells(self.word_of(), self.dir)) if self.word_of() else set()
+            edge = sgr(FRAME, SHADES[0])
+            at(x1, y1, edge + '\u2584' * (x2 - x1 + 1))
+            for r in range(self.h):
+                at(x1, y1 + 1 + r, edge + '\u2588' + ''.join(self.paper_cell(r * self.w + c, hi) for c in range(self.w)) +
+                   edge + '\u2588')
+            at(x1, y2, edge + '\u2580' * (x2 - x1 + 1))
+            return
         box(x1, y1, x2, y2, fg=13, fill=False)
         hi = set(self.cells(self.word_of(), self.dir)) if self.word_of() else set()
         for i in range(self.w * self.h):
@@ -264,7 +368,11 @@ class Game:
         p = self.p
         y = self.py
         at(x, y, C(13) + 'S' + C(11) + 'S ' + C(15) + NAME[3:])
-        at(x, y + 1, C(14) + nice_date(p['date']) + C(8) + ' \xf9 ' + C(3) + p['source'][:w - 19])
+        if self.cw == 3:                 # narrower panel: the source gets its own line
+            at(x, y + 1, C(14) + nice_date(p['date']))
+            at(x, y + 4, C(3) + p['source'][:w])
+        else:
+            at(x, y + 1, C(14) + nice_date(p['date']) + C(8) + ' \xf9 ' + C(3) + p['source'][:w - 19])
         at(x, y + 2, C(15) + p['title'][:w])
         at(x, y + 3, C(8) + 'by ' + C(11) + p['author'][:w - 3])
         k1 = (C(8) + 'Arrows ' + C(7) + 'move  ' + C(8) + 'Space ' + C(7) + 'turn  ' + C(8) + 'Tab/PgDn ' + C(7) + 'next word  ' +
@@ -278,7 +386,7 @@ class Game:
         x, w = self.px, min(self.pw, 42)
         y = self.py + 5
         other = 'D' if self.dir == 'A' else 'A'
-        for d, yy, fgh, fgc, n in ((self.dir, y, 14, 15, 4), (other, y + 6, 8, 7, 2)):
+        for d, yy, fgh, fgc, n in ((self.dir, y, 14, 15, 4), (other, y + 6, 8, 7, 3 if self.cw == 3 else 2)):
             wd = self.word_of(None, d)
             gotoxy(x, yy)
             write(C(7) + ' ' * w)
@@ -385,14 +493,14 @@ class Game:
         while not ssdoor.shutdown():
             old_hi = set(self.cells(self.word_of(), self.dir)) if self.word_of() else set()
             old_pos, old_dir = self.pos, self.dir
-            gotoxy(self.gx + 1 + (self.pos % self.w) * self.cw, self.gy + 1 + self.pos // self.w)
+            self.to_cell()
             # wait for a key, updating the clock
             while not ssdoor.keypressed() and not ssdoor.shutdown():
                 ssdoor.delay(250)
                 if time.time() - last_tick >= 1:
                     last_tick = time.time()
                     self.draw_progress()
-                    gotoxy(self.gx + 1 + (self.pos % self.w) * self.cw, self.gy + 1 + self.pos // self.w)
+                    self.to_cell()
             ch, ext = getkey()
             changed = set()
             if ext:
@@ -508,10 +616,10 @@ class Game:
             (C(14) + 'Home / End', 'start / end of the word'),
             (C(14) + 'Backspace / Del', 'erase'),
             (C(15) + '!', 'check: wrong squares turn red'),
-            (C(15) + '#', 'reveal the letter under the cursor (green)'),
+            (C(15) + '#', 'reveal this letter (it turns green)'),
             (C(15) + '/ or Esc', 'save and leave - come back any time'),
             ('', ''),
-            (C(11) + 'Yellow letters', 'are circled squares in the paper'),
+            (C(13) + 'Purple squares' if MODE != 'A' else C(11) + 'Yellow letters', 'are circled squares in the paper'),
             (C(11) + 'Your puzzle saves', 'after every letter you type'),
         ]
         for k, (a, b) in enumerate(rows):
@@ -824,8 +932,63 @@ def about():
     getkey()
 
 
+# ----------------------------------------------------------------- colors --
+def pick_colors():
+    """Ask which colours the caller's terminal shows.  Enter keeps the
+    present ones (16 colours for a new caller)."""
+    global MODE
+    now, MODE = MODE, 'A'                # this screen has to work everywhere
+    clear()
+    box(6, 2, 75, 23, fg=13, title='Colors', tfg=15)
+    at(9, 4, C(7) + 'How many colors can your terminal show?  Look at the samples and')
+    at(9, 5, C(7) + 'pick the last one that looks right.')
+    word = 'CROSSWORD'
+    for k, m in enumerate('ABC'):
+        y = 7 + k * 4
+        MODE = 'A'
+        at(9, y, C(8) + '[' + C(15) + m + C(8) + '] ' + C(14) + MODES[m].ljust(12) + C(7) +
+           {'A': 'Works on every terminal.', 'B': 'The crossword on paper, with clue numbers.',
+            'C': 'The same, in the finest shades.'}[m] + (C(10) + '  (now)' if m == now else ''))
+        MODE = m
+        if m == 'A':
+            at(13, y + 1, ''.join(C(15, 3 if 2 < j < 7 else 0) + c + C(8, 3 if 2 < j < 7 else 0) + '\u2502' for j, c in enumerate(word)))
+            at(42, y + 1, ''.join(C(0, b) + '    ' for b in (1, 5, 4, 6, 2, 3)) + C(7))
+            continue
+        at(13, y + 1, ''.join(sgr(INK, HERE if j == 4 else (WORD if 2 < j < 7 else PAPER)[j % 2]) + ' ' + c
+                              for j, c in enumerate(word)) + '\x1b[0m')
+        at(42, y + 1, ''.join(sgr(SHADES[0], rainbow(j / 23.0)) + ' ' for j in range(24)) + '\x1b[0m')
+    MODE = 'A'
+    at(9, 19, C(8) + 'Odd colors, blinking or stray numbers?  Pick the one above it.')
+    at(9, 20, C(8) + 'You can change this any time with ' + C(7) + 'Colors' + C(8) + ' on the menu.')
+    at(9, 22, C(15) + 'A' + C(7) + ', ' + C(15) + 'B' + C(7) + ' or ' + C(15) + 'C' + C(7) + '?  ' + C(8) + 'Enter ' + C(7) + 'keeps ' +
+       C(14) + MODES[now] + ' ' + C(15))
+    MODE = now
+    while not ssdoor.shutdown():
+        ch, ext = getkey()
+        if ext:
+            continue
+        if ch.upper() in MODES:
+            MODE = ch.upper()
+        elif ch not in ('\r', '\x1b', '/'):
+            continue
+        if ssdoor.shutdown():            # hung up: that was no answer
+            return
+        try:
+            save_mode(MODE)
+        except OSError:
+            pass                         # asked again next time
+        return
+
+
+def rainbow(t):
+    """A shade from a smooth run of colours, t = 0 to 1."""
+    rgb = tuple(int(255 * (0.55 + 0.45 * math.cos(6.2832 * (t * 0.85 - p)))) for p in (0.0, 0.33, 0.67))
+    return rgb, 16 + 36 * round(rgb[0] / 51) + 6 * round(rgb[1] / 51) + round(rgb[2] / 51)
+
+
 # ------------------------------------------------------------------- main --
 def main():
+    global MODE
     if ssdoor.cols < 80:
         write('|CL|15' + NAME + '|CR|CR|07The crossword needs an 80-column screen.|CR|PA')
         return
@@ -838,6 +1001,9 @@ def main():
     today = datetime.date.today().isoformat()
     if today not in dates:
         today = dates[0] if dates else None
+    MODE = load_mode() or 'A'
+    if not load_mode():
+        pick_colors()
     # unfinished puzzle?
     open_ = [d for d, s in saves.items() if not s.get('done') and any(c not in '. ' for c in s.get('fill', ''))
              and os.path.isfile(xwlib.puzzle_path(d))]
@@ -879,11 +1045,13 @@ def main():
             pick = 2
         elif c == '?':
             pick = 3
-        elif c in ('/', '\x1b', 'Q'):
+        elif c == 'C':
             pick = 4
+        elif c in ('/', '\x1b', 'Q'):
+            pick = 5
         if pick is None:
             continue
-        if pick == 4:
+        if pick == 5:
             break
         if pick == 0 and today:
             play_date(saves, today)
@@ -893,6 +1061,8 @@ def main():
             scoreboard(today)
         elif pick == 3:
             about()
+        elif pick == 4:
+            pick_colors()
         saves = xwlib.load_saves(USER)
         items = main_menu_screen(saves, today, cur, False)
     if _sender[0] is not None:

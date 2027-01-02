@@ -1,6 +1,7 @@
-      S S   C R O S S W O R D S   v1.1.0
+      S S   C R O S S W O R D S   v1.2.0
  Daily crossword door for Mystic and
- DOOR32.SYS boards on Windows. ANSI,
+ DOOR32.SYS boards on Windows. ANSI in
+ 16, 256 or true color,
  puzzle archive, saved progress, scores
  and InterBBS scores by web hub. Python 3.
  Sysop chooses the puzzle source.
